@@ -1,0 +1,74 @@
+name: Desktop builds
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: Windows-x64
+          - os: macos-15
+            platform: macOS-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m unittest discover -s portable -v
+      - run: python -m pip install pyinstaller==6.22.3
+      - name: Build portable app
+        run: python -m PyInstaller --clean --noconfirm --windowed --onedir --name IdleToken portable/desktop.py
+      - name: Build optional status line helper
+        run: python -m PyInstaller --clean --noconfirm --onefile --name idle-token-status portable/statusline.py
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path release
+          Copy-Item dist/idle-token-status.exe dist/IdleToken/
+          Compress-Archive -Path dist/IdleToken -DestinationPath release/IdleToken-Windows-x64.zip
+      - name: Package macOS
+        if: runner.os == 'macOS'
+        run: |
+          test "$(uname -m)" = arm64
+          mkdir release
+          bash IdleTokenSource/build.sh
+          ditto -c -k --keepParent --norsrc "dist/Idle Token.app" release/IdleToken-macOS-arm64.zip
+          mkdir dist/Portable
+          mv dist/IdleToken.app dist/idle-token-status dist/Portable/
+          ditto -c -k --keepParent --norsrc dist/Portable release/IdleToken-Portable-macOS-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IdleToken-${{ matrix.platform }}
+          path: release/*.zip
+          if-no-files-found: error
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Publish release
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum *.zip > SHA256SUMS.txt
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Idle Token $TAG" --notes "Desktop beta. Choose the native Mac app or the portable Windows or Mac app. Extract the entire ZIP. See README for setup, signing status and known limitations." *.zip SHA256SUMS.txt

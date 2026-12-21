@@ -1,0 +1,13 @@
+work/
+dist/
+build/
+__pycache__/
+*.pyc
+*.app/
+*.zip
+*.spec
+.DS_Store
+.env*
+.venv/
+*.log
+plan.json
