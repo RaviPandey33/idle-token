@@ -47,7 +47,7 @@ This is a local Apple silicon build. Quit Idle Token before replacing the app bu
 
 Review boost opens an editable copy of a local schedule brief. Saving opts that task into a separate drafting pass, initially weekly. Edit priority and duration before saving. Original Codex runs remain independent. The local reader supports compatible single-line string fields in ~/.codex/automations/*/automation.toml. It skips unrecognized files. Paused, missing and changed briefs block dispatch until reviewed. Unlink and review again to refresh a changed brief. Boosts cannot access the original thread, extend an active turn or perform external actions. They share the queue and reserve with ordinary tasks.
 
-First launch copies the legacy CreditPilot plan if no Idle Token plan exists. Do not run both versions. No browser extension is required. The domain is branding only.
+First launch copies the legacy CreditPilot plan if no Idle Token plan exists. Do not run both versions. No browser extension is required.
 
 ## Build
 

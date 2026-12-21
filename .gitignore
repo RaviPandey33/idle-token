@@ -11,3 +11,5 @@ __pycache__/
 .venv/
 *.log
 plan.json
+
+release/
